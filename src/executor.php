@@ -127,8 +127,13 @@ if ($jobId > 0) {
 
     // Phase 2 credential availability gate: check each assigned credential
     // before allowing the job to run. Unknown state (no check implemented) never blocks.
+    // Results come from the shared credential_check cache and a live probe
+    // runs only after the previous result's ttl expired - a probe on every
+    // job start got our IP range blocked by Microsoft (spoje#20887).
     /** @var array<string,\MultiFlexi\CredentialCheckResult> $availabilityCache */
-    static $availabilityCache = [];
+    $availabilityCache = [];
+    $availability = new \MultiFlexi\CredentialAvailability();
+    $usedCredentialIds = [];
 
     $runTemplate = $jobber->getRuntemplate();
 
@@ -140,16 +145,13 @@ if ($jobId > 0) {
 
             $credId = (int) $credentialData['credentials_id'];
             $cacheKey = (string) $credId;
+            $usedCredentialIds[$credId] = $credId;
 
             if (!isset($availabilityCache[$cacheKey])) {
                 $cred = new \MultiFlexi\Credential($credId);
 
                 if ($cred->getMyKey()) {
-                    $prototype = $cred->getCredentialType()?->getPrototype();
-
-                    if ($prototype instanceof \MultiFlexi\checkableCredentialInterface) {
-                        $availabilityCache[$cacheKey] = $prototype->checkAvailability();
-                    }
+                    $availabilityCache[$cacheKey] = $availability->check($cred);
                 }
             }
 
@@ -212,6 +214,14 @@ if ($jobId > 0) {
     }
 
     $jobber->performJob();
+
+    // Passive health: a successful job proves its credentials work, so the
+    // next jobs need no live probe until this result expires.
+    if ((int) $jobber->executor->getExitCode() === 0) {
+        foreach ($usedCredentialIds as $usedCredentialId) {
+            $availability->recordSuccess($usedCredentialId);
+        }
+    }
 
     echo $jobber->executor->getOutput();
 
