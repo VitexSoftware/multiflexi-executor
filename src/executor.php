@@ -132,7 +132,7 @@ if ($jobId > 0) {
     // job start got our IP range blocked by Microsoft (spoje#20887).
     /** @var array<string,\MultiFlexi\CredentialCheckResult> $availabilityCache */
     $availabilityCache = [];
-    $availability = new \MultiFlexi\CredentialAvailability();
+    $availability = new \MultiFlexi\CredentialAvailabilityCache();
     $usedCredentialIds = [];
 
     $runTemplate = $jobber->getRuntemplate();

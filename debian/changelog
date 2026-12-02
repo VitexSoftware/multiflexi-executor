@@ -1,6 +1,6 @@
 multiflexi-executor (1.18.5) unstable; urgency=medium
 
-  * Credential gate uses the shared CredentialAvailability cache (probe
+  * Credential gate uses the shared CredentialAvailabilityCache (probe
     only after TTL) and records a passive success for the job's
     credentials on exit 0 (spoje#20887).
 
