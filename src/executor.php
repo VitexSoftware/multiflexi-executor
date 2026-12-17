@@ -170,22 +170,19 @@ if ($jobId > 0) {
                         $task = $taskId > 0 ? new \MultiFlexi\Task($taskId) : null;
 
                         if ($task !== null) {
-                            // Count this blocked attempt against the same retry
-                            // budget/deadline a normal job failure would use, so a
-                            // permanently unavailable credential can't re-queue the
-                            // same task forever — it exhausts max_attempts or the
-                            // window deadline just like Job::updateTaskState() does.
-                            $task->incrementAttempts();
-                            $retryAt = $task->getNextRetryTime();
+                            // The job did not run, so it must not use up max_attempts:
+                            // wait for the credential to come back, until the deadline.
+                            $retryAt = $task->getDeferUntilAvailableTime($checkResult->ttl);
 
                             if ($retryAt !== null) {
+                                $task->reopen();
                                 $scheduler = new \MultiFlexi\Scheduler();
                                 $scheduler->addJob($jobber, $retryAt);
-                                $jobber->addStatusMessage(sprintf(_('Retry scheduled at %s'), $retryAt->format('Y-m-d H:i:s')), 'info');
+                                $jobber->addStatusMessage(sprintf(_('Job deferred until %s'), $retryAt->format('Y-m-d H:i:s')), 'info');
                             } else {
                                 $task->markFailed();
                                 $jobber->markUnexecuted(75);
-                                $jobber->addStatusMessage(_('Retry budget exhausted or window expired; task marked failed'), 'warning');
+                                $jobber->addStatusMessage(_('Deadline passed while the credential was unavailable; task marked failed'), 'warning');
                             }
                         } else {
                             // No Task tracking for this job (e.g. custom-cron
