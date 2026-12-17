@@ -18,14 +18,13 @@ namespace MultiFlexi;
 use Ease\Shared;
 use Symfony\Component\Process\Process;
 
-date_default_timezone_set('Europe/Prague');
-
 require_once '../vendor/autoload.php';
 
 // Optional memory limit override from environment (in megabytes). If set, we will
 // monitor current usage and gracefully exit before the OOM killer intervenes.
 $memorySoftLimitMb = (int) Shared::cfg('MULTIFLEXI_MEMORY_LIMIT_MB', 0);
 Shared::init(['DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'], '../.env');
+date_default_timezone_set(Scheduler::instanceTimezone());
 $daemonize = (bool) Shared::cfg('MULTIFLEXI_DAEMONIZE', true);
 
 // Maximum number of concurrently running jobs. 0 means unlimited.

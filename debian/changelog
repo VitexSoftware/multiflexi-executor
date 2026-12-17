@@ -3,6 +3,8 @@ multiflexi-executor (1.18.5) unstable; urgency=medium
   * Credential gate uses the shared CredentialAvailabilityCache (probe
     only after TTL) and records a passive success for the job's
     credentials on exit 0 (spoje#20887).
+  * daemon: no hardcoded Europe/Prague timezone, use the instance timezone
+    from core (fixes jobs run in a loop on non-Prague hosts).
 
  -- vitex <info@vitexsoftware.cz>  Wed, 02 Dec 2026 18:44:17 +0100
 
