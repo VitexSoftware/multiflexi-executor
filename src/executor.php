@@ -125,6 +125,13 @@ if ($jobId > 0) {
         exit(Job::EXIT_DENIED);
     }
 
+    // A periodic job which missed its window is dropped: its successor does the work
+    if ($jobber->denyWhenExpired()) {
+        fwrite(fopen('php://stderr', 'wb'), sprintf('Job #%d was not launched: its time window has passed'.\PHP_EOL, $jobId));
+
+        exit(75);
+    }
+
     // Phase 2 credential availability gate: check each assigned credential
     // before allowing the job to run. Unknown state (no check implemented) never blocks.
     // Results come from the shared credential_check cache and a live probe
